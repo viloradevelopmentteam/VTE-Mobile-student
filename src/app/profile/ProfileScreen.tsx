@@ -1,82 +1,70 @@
-import {
-  View,
-  Text,
-  Pressable,
-  Alert,
-  ActivityIndicator,
-  ScrollView,
-  RefreshControl,
-} from "react-native";
+// app/profile/ProfileScreen.tsx
+import { View, Text, Pressable, Alert, ActivityIndicator, ScrollView, RefreshControl, Image } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useState } from "react";
-import type { ReactNode } from "react";
-import {
-  LogOut,
-  Mail,
-  Phone,
-  User,
-  BookOpen,
-  ChevronRight,
-  MessageSquareWarning,
-} from "lucide-react-native";
+import { Gift, GraduationCap, LogOut, MessageSquareWarning, User } from "lucide-react-native";
 
 import { AppHeader } from "@/components/Header/AppHeader";
 import { logoutRequest } from "@/components/LoginScreen/auth.api";
+import { useAuthStore } from "@/components/LoginScreen/store/useAuthStore";
+import { BRAND, MenuRow, QuickCard, Section, type MenuItem } from "@/components/Profile/ProfileUI";
+import { API_URL } from "@/constants/ENV";
 import { useMeQuery } from "@/providers/api/me.api";
 
 export default function ProfileScreen() {
-  // All hooks run before any early return.
   const insets = useSafeAreaInsets();
+  const user = useAuthStore((s) => s.user);
   const [loggingOut, setLoggingOut] = useState(false);
-
   const { data: me, isLoading, isFetching, isError, refetch } = useMeQuery(true);
 
-  if (isLoading) {
-    return (
-      <View className="flex-1 bg-slate-50">
-        <AppHeader title="Profile" showBack />
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#4F46E5" />
-          <Text className="text-slate-500 text-sm mt-3 font-medium">
-            Loading your profile...
-          </Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (isError || !me) {
+  if (isLoading || isError || !me) {
     return (
       <View className="flex-1 bg-slate-50">
         <AppHeader title="Profile" showBack />
         <View className="flex-1 items-center justify-center px-6">
-          <View className="w-16 h-16 rounded-full bg-red-50 items-center justify-center mb-4">
-            <User size={28} color="#EF4444" />
-          </View>
-          <Text className="text-slate-800 font-bold text-lg text-center">
-            Unable to load profile
-          </Text>
-          <Text className="text-slate-500 text-sm text-center mt-1">
-            Please check your connection and try again.
-          </Text>
-          <Pressable
-            onPress={() => refetch()}
-            className="mt-6 bg-indigo-600 px-6 py-3 rounded-xl active:opacity-90"
-          >
-            <Text className="text-white font-semibold text-sm">Try Again</Text>
-          </Pressable>
+          {isLoading ? (
+            <ActivityIndicator size="large" color={BRAND} />
+          ) : (
+            <>
+              <Text className="text-slate-800 font-bold text-lg">Unable to load profile</Text>
+              <Pressable onPress={() => refetch()} className="mt-5 px-6 py-3 rounded-xl" style={{ backgroundColor: BRAND }}>
+                <Text className="text-white font-semibold">Try again</Text>
+              </Pressable>
+            </>
+          )}
         </View>
       </View>
     );
   }
 
-  const studentAdmissions: any[] = me.userType === "STUDENT" ? me.courses ?? [] : [];
+  const isStudent = me.userType === "STUDENT";
+  const first: any = isStudent ? me.courses?.[0] : null;
+  const name = `${first?.firstName ?? ""} ${first?.lastName ?? ""}`.trim() || first?.userName || "My account";
 
-  const uniqueUserNames = [
-    ...new Set(studentAdmissions.map((s) => s?.userName).filter(Boolean)),
-  ];
-  const hasSameUserName = uniqueUserNames.length <= 1;
+  // Add future features here: one object per item.
+  const details: MenuItem = {
+    label: "Student details",
+    icon: GraduationCap,
+    onPress: () => router.push("/profile/StudentDetails"),
+  };
+
+  const referral: MenuItem = {
+    label: "Refer a friend",
+    icon: Gift,
+    onPress: () => router.navigate("/student/referral"),
+  };
+  const complaint: MenuItem = {
+    label: "Raise a complaint",
+    icon: MessageSquareWarning,
+    onPress: () => router.push("/student/complaint"),
+  };
+
+const quickCards: MenuItem[] = [
+  ...(isStudent ? [{ ...details, label: "My details" }, { ...referral, label: "Refer" }] : []),
+  { ...complaint, label: "Complaint" },
+];
+const infoRows: MenuItem[] = isStudent ? [details, referral] : [];
 
   const handleLogout = () => {
     Alert.alert("Log out", "Are you sure you want to log out?", [
@@ -102,222 +90,56 @@ export default function ProfileScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor="#4F46E5" />
-        }
+        refreshControl={<RefreshControl refreshing={isFetching} onRefresh={refetch} tintColor={BRAND} />}
         contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}
       >
-        <ProfileSection title="Account Information">
-          <InfoRow
-            icon={<Phone size={18} color="#6366F1" />}
-            label="Phone"
-            value={me.phoneNumber}
-            last
-          />
-        </ProfileSection>
-
-        <ProfileSection
-          title={
-            studentAdmissions.length > 1
-              ? `Enrolled Courses (${studentAdmissions.length})`
-              : "Student Details"
-          }
-        >
-          {studentAdmissions.map((student: any, index: number) => (
-            <StudentProfileCard
-              key={student.admissionId ?? student.admissionNumber ?? index}
-              student={student}
-              last={index === studentAdmissions.length - 1}
-              showUsernameAndEmail={!hasSameUserName}
-            />
-          ))}
-        </ProfileSection>
-
-        {/* HELP */}
-        <ProfileSection title="Help">
-          <Pressable
-            onPress={() => router.push("/student/complaint")}
-            className="flex-row items-center justify-between py-3.5 active:opacity-70"
-          >
-            <View className="flex-row items-center gap-3">
-              <MessageSquareWarning size={18} color="#6366F1" />
-              <Text className="text-sm font-medium text-slate-600">Raise a complaint</Text>
+        <View className="flex-row items-center px-5 pt-6">
+          {user?.photoName ? (
+            <Image source={{ uri: `${API_URL}uploads/profile/${user.photoName}` }} className="w-20 h-20 rounded-full" />
+          ) : (
+            <View className="w-20 h-20 rounded-full items-center justify-center" style={{ backgroundColor: BRAND }}>
+              <User size={38} color="#FFFFFF" />
             </View>
-            <ChevronRight size={18} color="#94A3B8" />
-          </Pressable>
-        </ProfileSection>
-
-        {/* LOGOUT */}
-        <View className="mx-4 mt-3">
-          <Pressable
-            onPress={handleLogout}
-            disabled={loggingOut}
-            className="py-3.5 rounded-2xl bg-red-50 border border-red-100 flex-row items-center justify-center gap-2 active:bg-red-100"
-          >
-            {loggingOut ? (
-              <ActivityIndicator color="#DC2626" />
-            ) : (
-              <>
-                <LogOut size={18} color="#DC2626" />
-                <Text className="text-red-600 font-semibold text-base">Log out</Text>
-              </>
-            )}
-          </Pressable>
-        </View>
-      </ScrollView>
-    </View>
-  );
-}
-
-/* =========================================================
-   STUDENT PROFILE CARD
-========================================================= */
-
-function StudentProfileCard({
-  student,
-  last = false,
-  showUsernameAndEmail = false,
-}: {
-  student: any;
-  last?: boolean;
-  showUsernameAndEmail?: boolean;
-}) {
-  const studentName = `${student.firstName ?? ""} ${student.lastName ?? ""}`.trim();
-
-  return (
-    <View className={`py-4 ${last ? "" : "border-b border-slate-100 mb-2"}`}>
-      <View className="flex-row items-center justify-between mb-2">
-        <View className="flex-row items-center gap-2 flex-1 pr-2">
-          <BookOpen size={18} color="#4F46E5" />
-          <Text className="text-base font-bold text-slate-900" numberOfLines={1}>
-            {student.courseName || "Enrolled Course"}
-          </Text>
-        </View>
-        {student.admissionNumber && (
-          <View className="bg-slate-100 px-2.5 py-1 rounded-md">
-            <Text className="text-xs font-semibold text-slate-600">
-              #{student.admissionNumber}
-            </Text>
+          )}
+          <View className="flex-1 ml-5">
+            <Text className="text-2xl font-bold text-slate-900" numberOfLines={1}>{name}</Text>
+            <Text className="text-base text-slate-500 mt-1">{me.phoneNumber || "—"}</Text>
           </View>
+        </View>
+
+        <View className="flex-row gap-3 px-4 mt-6">
+          {quickCards.map((item) => (
+            <QuickCard key={item.label} {...item} />
+          ))}
+        </View>
+
+        {infoRows.length > 0 && (
+          <Section title="Your information">
+            {infoRows.map((item, i) => (
+              <MenuRow key={item.label} {...item} last={i === infoRows.length - 1} />
+            ))}
+          </Section>
         )}
-      </View>
 
-      {studentName ? (
-        <Text className="text-xs text-slate-500 font-medium mb-3">
-          Student: {studentName}
-        </Text>
-      ) : null}
+        <Section title="Help">
+          <MenuRow {...complaint} last />
+        </Section>
 
-      {showUsernameAndEmail && (student.userName || student.email) && (
-        <View className="bg-slate-50 border border-slate-200/60 rounded-xl p-3 mb-3 gap-1">
-          {student.userName && (
-            <View className="flex-row items-center gap-2">
-              <User size={14} color="#64748B" />
-              <Text className="text-xs font-semibold text-slate-700">@{student.userName}</Text>
-            </View>
+        <Pressable
+          onPress={handleLogout}
+          disabled={loggingOut}
+          className="mx-4 mt-7 py-4 rounded-2xl bg-white border border-slate-200 flex-row items-center justify-center gap-2"
+        >
+          {loggingOut ? (
+            <ActivityIndicator color={BRAND} />
+          ) : (
+            <>
+              <LogOut size={18} color={BRAND} />
+              <Text className="font-semibold text-base" style={{ color: BRAND }}>Log out</Text>
+            </>
           )}
-          {student.email && (
-            <View className="flex-row items-center gap-2">
-              <Mail size={14} color="#64748B" />
-              <Text className="text-xs text-slate-600">{student.email}</Text>
-            </View>
-          )}
-        </View>
-      )}
-
-      <View className="bg-slate-50/80 rounded-xl p-3 gap-2 border border-slate-100">
-        <View className="flex-row justify-between">
-          <GridItem label="Branch" value={student.branchName} />
-          <GridItem label="Gender" value={student.gender} />
-        </View>
-        <View className="flex-row justify-between">
-          <GridItem label="Date of Birth" value={student.dateOfBirth} />
-          <GridItem label="Date of Admission" value={student.dateOfAdmission} />
-        </View>
-        <View className="flex-row justify-between">
-          <GridItem label="City" value={student.city} />
-          <GridItem label="State" value={student.state} />
-        </View>
-        <GridItem label="Address" value={student.address1} fullWidth />
-        <View className="pt-2 border-t border-slate-200/50 flex-row justify-between">
-          <GridItem label="Parent / Guardian" value={student.parentOrGuardianName} />
-          <GridItem label="Guardian Phone" value={student.parentOrGuardianNumber} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function GridItem({
-  label,
-  value,
-  fullWidth = false,
-}: {
-  label: string;
-  value?: string | number | null;
-  fullWidth?: boolean;
-}) {
-  if (!value) return null;
-
-  return (
-    <View className={fullWidth ? "w-full my-0.5" : "w-[48%] my-0.5"}>
-      <Text className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-        {label}
-      </Text>
-      <Text className="text-xs font-semibold text-slate-800 mt-0.5" numberOfLines={2}>
-        {String(value)}
-      </Text>
-    </View>
-  );
-}
-
-function ProfileSection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View className="mx-4 mb-2 mt-6">
-      <View className="flex-row items-center mb-2 ml-1 gap-2">
-        <View className="w-1 h-3.5 bg-indigo-600 rounded-full" />
-        <Text className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-          {title}
-        </Text>
-      </View>
-
-      <View className="bg-white rounded-2xl px-4 py-1 border border-slate-100 shadow-sm shadow-slate-200/50">
-        {children}
-      </View>
-    </View>
-  );
-}
-
-function InfoRow({
-  icon,
-  label,
-  value,
-  last = false,
-}: {
-  icon?: ReactNode;
-  label: string;
-  value?: string | number | null;
-  last?: boolean;
-}) {
-  const displayValue =
-    value === null || value === undefined || value === "" ? "—" : String(value);
-
-  return (
-    <View
-      className={`flex-row items-center justify-between py-3.5 ${
-        last ? "" : "border-b border-slate-100"
-      }`}
-    >
-      <View className="flex-row items-center gap-3 flex-1">
-        {icon}
-        <Text className="text-sm font-medium text-slate-600">{label}</Text>
-      </View>
-      <Text
-        className="text-sm font-semibold text-slate-900 ml-4 flex-1 text-right"
-        numberOfLines={2}
-      >
-        {displayValue}
-      </Text>
+        </Pressable>
+      </ScrollView>
     </View>
   );
 }

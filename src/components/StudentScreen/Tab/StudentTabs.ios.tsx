@@ -28,8 +28,14 @@ export function StudentTabs() {
           <NativeTabs.Trigger.Label>Courses</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
 
-        
+
+        <NativeTabs.Trigger name="referral">
+          <NativeTabs.Trigger.Icon sf={{ default: 'gift', selected: 'gift.fill' }} md="card_giftcard" />
+          <NativeTabs.Trigger.Label>Refer</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+
+
       </NativeTabs>
     </ThemeProvider>
   );
-}
+}
