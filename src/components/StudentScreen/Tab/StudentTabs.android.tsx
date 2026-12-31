@@ -3,7 +3,7 @@ import type { Href } from 'expo-router';
 import { Tabs, TabList, TabTrigger, TabSlot } from 'expo-router/ui';
 import { Pressable, Text, useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, BookOpen, User, type LucideIcon } from 'lucide-react-native';
+import { Home, BookOpen, Gift, User, type LucideIcon } from 'lucide-react-native';
 
 // Matches the rest of the student screens' indigo accent — staff uses its
 // own separate BRAND (#bb1f2d), these are intentionally independent.
@@ -40,10 +40,11 @@ export function StudentTabs() {
   const scheme = useColorScheme();
   const theme = THEME[scheme === 'light' ? 'dark' : 'light'];
 
-  const tabs: TabDef[] = [
-    { name: 'index', href: '/student', label: 'Home', icon: Home },
-    { name: 'courses', href: '/student/courses', label: 'Courses', icon: BookOpen },
-  ];
+ const tabs: TabDef[] = [
+  { name: 'index', href: '/student', label: 'Home', icon: Home },
+  { name: 'courses', href: '/student/courses', label: 'Courses', icon: BookOpen },
+  { name: 'referral', href: '/student/referral', label: 'Refer', icon: Gift },
+];
 
   return (
     <Tabs>
@@ -126,4 +127,4 @@ function StudentTabItem({
       </Text>
     </Pressable>
   );
-}
+}
